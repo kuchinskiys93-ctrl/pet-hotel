@@ -25,6 +25,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-
 .qbar.go{box-shadow:0 0 0 3px var(--accent2)}
 .qbar.go .arr{color:var(--accent2)}
 .qlist{background:#fff;border-radius:0 0 12px 12px;margin-top:-6px;padding:6px 10px 4px;box-shadow:0 2px 0 var(--line)}
+.qlist.hq{height:150px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.qlist.hq .qi{height:46px;box-sizing:border-box}
 .qi{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--track);font-size:13px}
 .qi:first-child{border-top:none}
 .qi .av{width:30px;height:30px;font-size:30px;line-height:1;flex:none}
@@ -314,6 +315,16 @@ img.pv.photo{border-radius:50%;box-shadow:0 0 0 .05em #fff,0 .04em .1em #0004;ob
 #toast.show{opacity:1}
 /* ---- Мастерская лежанок ---- */
 .wsql{border-radius:12px;margin-top:0}
+#intro svg.pv.prod{width:78%;height:auto;transform:translateY(-22%)}
+h3.fold{cursor:pointer;user-select:none;-webkit-user-select:none}h3 .sum{font-weight:700;text-transform:none;letter-spacing:0}
+h3.fold .car{font-style:normal;margin-left:6px;display:inline-block;width:10px}h3.fold:not(.open){opacity:.85}
+h3.fold .hot{color:var(--accent);font-weight:800}
+.wsql.wq{height:190px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.olist{height:248px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.olist .qi{cursor:pointer}.olist .qi .av{position:relative}.olist .qi .av .qty{position:absolute;right:-2px;bottom:-3px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;font-style:normal;border-radius:7px;padding:0 4px;line-height:14px}
+.olist .qi .bar{height:4px;margin-top:3px}
+.olist .qi.need{background:linear-gradient(90deg,#fff4e8,transparent);margin:0 -10px;padding-left:10px;padding-right:10px}
+.olist .qi button{min-width:74px}.olist .qi button.go{background:var(--accent)}
 .wsql .qi{height:60px;box-sizing:border-box;overflow:hidden}.wsql .qi>div{min-width:0}
 .wsql .qi b,.wsql .qi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wsql .mats{flex-wrap:nowrap;overflow:hidden}
 .wsql .qi.slot{justify-content:center;color:var(--line);font-size:11px;font-weight:700}
@@ -341,6 +352,8 @@ body.k-workshop .htabs button:not(.on){background:#d9ebe7}
 .guest.ord .av svg.prod{width:44px;height:33px}
 .guest.ord.ready .av{animation:none}
 .guest.ord.wait{box-shadow:0 3px 0 var(--line)}
+body.k-workshop .guest.ord{flex:0 0 calc((100% - 32px)/5);min-width:0}body.k-workshop .guest.ord>div{max-width:100%;min-width:0}
+body.k-workshop .guest.ord .av svg.prod{width:40px;height:30px}body.k-workshop .guest.ord .mats{display:none}
 .mats{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;font-size:10.5px;font-weight:800;margin-top:2px}
 .mats span,.recipe span{display:inline-flex;align-items:center;gap:1px;background:#eef6f4;border-radius:6px;padding:0 4px;line-height:15px}
 .mats span.no{background:#fde3e3;color:#c64040}
@@ -571,7 +584,7 @@ function limoSvg(){ // белый лимузин с золотом — маши�
 }
 
 // ---------- Данные ----------
-const VERSION='3.1';
+const VERSION='3.2';
 const SAVE_KEY='pethotel_v4'; // 2.1 — несколько отелей; сохранение 2.0 (pethotel_v3) переносится и не удаляется
 const OLD_KEY='pethotel_v3';
 const PET={
@@ -616,7 +629,7 @@ const KINDS={
     },
     help:{food:300,wash:500,groom:500,walk:700,play:600},
     skills:['food','wash','groom','play','walk'], // чему по порядку учится помощник номера
-    manager:5000},
+    manager:20000},
   rodents:{name:'Пушистый дворик',icon:'🐹',phone:'☎️',car:limoSvg(),pets:['rabbit','hamster','parrot'],mult:1.5,fun:['wheel','talk'],
     svc:{
       food:{icon:'🥕',name:'Покормить',short:'Покормить',time:12,fx:['🥕','😋','🌾']},
@@ -642,8 +655,9 @@ const KINDS={
     skills:['food','clean','brush','talk','wheel'],
     manager:12000},
 };
-KINDS.workshop={name:'Мастерская лежанок',icon:'🧵',pets:[],desc:'шьём лежанки на заказ: заказы, материалы, цех',mult:1,fun:[],svc:{},need:{},price:{},eq:{},help:{},skills:[],manager:20000};
-const KIND_ORDER=['cats','rodents','workshop']; // порядок открытия отелей
+KINDS.workshop={name:'Мастерская лежанок',icon:'🧵',pets:[],desc:'шьём лежанки на заказ: заказы, материалы, цех',mult:1,fun:[],svc:{},need:{},price:{},eq:{},help:{},skills:[],manager:200000};
+// порядок открытия разделов. «Пушистый дворик» (rodents) выключен: код остаётся, но в игру он больше не попадает
+const KIND_ORDER=['cats','workshop'];
 const STAR_BONUS=0.1; // +10% к оплате за каждую звезду престижа
 // таблицы текущего отеля (переключаются вместе с отелем)
 let K,SVC,NEED,SVC_PRICE,EQ,HELP;
@@ -725,8 +739,18 @@ if(!G){ // переносим сохранение 2.0 (один отель) —
   else G=freshG();
 }
 G.hotels.forEach(fixHotel);
+if(G.hotels.some(H=>!KIND_ORDER.includes(H.kind))){ // второй отель убран из игры — удаляем его из сохранения без компенсации
+  const act=G.hotels[G.active];
+  G.hotels=G.hotels.filter(H=>KIND_ORDER.includes(H.kind));
+  if(!G.hotels.length)G.hotels=[fresh('cats')];
+  if(G.hotels[0].prestiged&&!G.hotels.some(H=>H.kind==='workshop'))G.hotels.push(fresh('workshop'));
+  G.stars=G.hotels.filter(H=>H.prestiged).length;
+  G.active=G.hotels.indexOf(act);if(G.active<0)G.active=G.hotels.length-1;
+}
 if(/[?&]ws\b/.test(location.search)){let i=G.hotels.findIndex(H=>H.kind==='workshop');if(i<0){G.hotels.push(fresh('workshop'));i=G.hotels.length-1}G.active=i;
   const mm=location.search.match(/money=(\d+)/);if(mm)G.money=Math.max(G.money,+mm[1])}
+{const act=G.hotels[G.active]||G.hotels[0]; // вкладки всегда в порядке открытия
+  G.hotels.sort((a,b)=>KIND_ORDER.indexOf(a.kind)-KIND_ORDER.indexOf(b.kind));G.active=G.hotels.indexOf(act)}
 useHotel(G.hotels[G.active]||G.hotels[0]);
 // администратор на ресепшене — уровень (0 = не нанят): сколько гостей обслуживает одновременно
 const DESK_COST=[600,900,1300,1800,2500], DESK_MAX=DESK_COST.length;
@@ -784,7 +808,6 @@ function callBack(qid,auto){ // перезваниваем гостю из оч�
   if(freeSlots()<=0){toast('Сначала освободите номер 🙂');return}
   const g=S.queue.splice(i,1)[0].pet;admit(g);
   toast((auto?'☎️ Администратор перезвонил: ':'📞 Дозвонились! ')+`${g.name} уже едет к вам`);
-  if(!S.queue.length)qOpen=false;
 }
 // Что видно после осмотра (только услуги, на которые есть оборудование)
 const knownNeeds=p=>p.did.includes('check')?(p.needs||[]).filter(svcOpen):[];
@@ -927,7 +950,7 @@ function buy(what,k){
   if(what==='rhelp'){const i=+k,l=rhLvl(i);if(i>=S.rooms||l>=rhCap(i))return;c=rhCost(i);if(S.money>=c){if(!S.rh)S.rh=[];S.rh[i]=l+1;ok=true;toast(l?`🧑 Помощник номера ${i+1} ур. ${l+1}: работает на ${Math.round(rhSpeed(i,l+1)*100)}% от вашей скорости`:`🧑 В номере ${i+1} теперь есть помощник — делает всё сам`)}}
   if(what==='roomup'){const i=+k;if(i>=S.rooms||roomLvl(i)>=ROOM_LVL_MAX||roomReqMissing(roomLvl(i)+1,i).length)return;c=roomUpCost(i);if(S.money>=c){if(!S.roomLvl)S.roomLvl=[];S.roomLvl[i]=roomLvl(i)+1;ok=true;toast(`${S.roomLvl[i]===3?'💜':'🛏️'} Номер ${i+1} теперь «${ROOM_NAMES[S.roomLvl[i]]}»`)}}
   if(what==='ads'){if((S.ads||0)>=ADS_MAX)return;c=adsCost();if(S.money>=c){S.ads=(S.ads||0)+1;ok=true;S.nextCall=Math.min(S.nextCall,callGap());toast(`📣 Реклама ур. ${S.ads}: звонят в среднем раз в ${Math.round(avgGap())} с`)}}
-  if(what==='manager'){if(S.manager||prestigeMissing().length)return;c=K.manager;if(S.money>=c){S.manager=true;ok=true;toast('👔 Управляющий нанят! Теперь можно открыть новый отель')}}
+  if(what==='manager'){if(S.manager||prestigeMissing().length)return;c=K.manager;if(S.money>=c){S.manager=true;ok=true;const nk=nextKind();toast(nk?`👔 Управляющий нанят! Теперь можно открыть «${KINDS[nk].name}»`:'👔 Управляющий нанят! Он ведёт дела, пока вас нет')}}
   if(what==='staff'&&k==='desk'){const l=S.staff.desk||0;if(l>=DESK_MAX)return;c=DESK_COST[l];if(S.money>=c){S.staff.desk=l+1;ok=true;toast(l?`🛎️ Администратор ур. ${l+1}: одновременно ${l+1} гостя`:'🛎️ В команде: администратор на ресепшене')}}
   else if(what==='staff'){if(S.staff[k])return;c=STAFF[k].cost;if(S.money>=c){S.staff[k]=true;ok=true;toast(`${STAFF[k].icon} В команде: ${STAFF[k].name.toLowerCase()}`)}}
   if(ok){S.money-=c;save();dirty=true}
@@ -956,9 +979,9 @@ function phoneCard(){
 function queueHTML(){
   if(!S.staff.phone)return '';
   const can=freeSlots()>0;
-  if(!S.queue.length)return `<div class="qbar">📋 Очередь пуста<span class="arr">☎️ администратор на связи</span></div>`;
-  return `<div class="qbar ${can?'go':''}" data-act="qtoggle">📋 Очередь: ${S.queue.length}<span class="arr">${can?'☎️ перезваниваем… ':''}${qOpen?'свернуть ▴':'развернуть ▾'}</span></div>`+
-    (qOpen?`<div class="qlist">${S.queue.map(q=>`<div class="qi"><span class="av">${face(q.pet)}</span><div><b>${q.pet.name}</b><small>${PET[q.pet.type].kind}, ${q.pet.age} ${years(q.pet.age)} · ждёт ещё <span data-x="qexp:${q.id}"></span></small></div><button data-act="qcall" data-k="${q.id}" ${can?'':'disabled'}>📞 Позвонить</button></div>`).join('')}</div>`:'');
+  if(!S.queue.length&&!qOpen)return `<div class="qbar">📋 Очередь пуста<span class="arr">☎️ администратор на связи</span></div>`;
+  return `<div class="qbar ${can&&S.queue.length?'go':''}" data-act="qtoggle">📋 ${S.queue.length?'Очередь: '+S.queue.length:'Очередь пуста'}<span class="arr">${can&&S.queue.length?'☎️ перезваниваем… ':''}${qOpen?'свернуть ▴':'развернуть ▾'}</span></div>`+
+    (qOpen?`<div class="qlist hq">${S.queue.length?'':`<div class="qi"><span class="av">📭</span><div><b>Пока никого</b><small>☎️ администратор запишет, если номера заняты</small></div></div>`}${S.queue.map(q=>`<div class="qi"><span class="av">${face(q.pet)}</span><div><b>${q.pet.name}</b><small>${PET[q.pet.type].kind}, ${q.pet.age} ${years(q.pet.age)} · ждёт ещё <span data-x="qexp:${q.id}"></span></small></div><button data-act="qcall" data-k="${q.id}" ${can?'':'disabled'}>📞 Позвонить</button></div>`).join('')}</div>`:'');
 }
 function lobbyHTML(){
   const L=S.pets.filter(p=>p.state==='coming'||p.state==='arrived');
@@ -1219,7 +1242,7 @@ function prestigeHTML(){
 }
 function prestige(){
   const nk0=nextKind();if(!nk0||!S.manager||S.prestiged)return;
-  ask('⭐ Новый отель',`Открыть «${KINDS[nk0].name}» ${KINDS[nk0].icon}? Этот отель продолжит работать сам и приносить доход.`,'Открыть',doPrestige);
+  ask('⭐ Новый раздел',`Открыть «${KINDS[nk0].name}» ${KINDS[nk0].icon}? ${isWs()?'Мастерская продолжит работать сама':'Этот отель продолжит работать сам'} и приносить доход.`,'Открыть',doPrestige);
 }
 function doPrestige(){
   const nk=nextKind();if(!nk||!S.manager||S.prestiged)return;
@@ -1306,6 +1329,7 @@ document.addEventListener('pointerdown',e=>{
   else if(a==='wsacc')wsAccept(+k);
   else if(a==='wsbuy'){const [id,m]=k.split(':');wsBuyMat(+id,m);renderSheet()}
   else if(a==='wsbuyall'){wsBuyAll(+k);renderSheet()}
+  else if(a==='wsfold'){S.fold=S.fold||{};S.fold[k]=!S.fold[k];dirty=true}
   else if(a==='wstake'){const o=wsOrder(+k);if(o)takeFromStock(o);renderSheet()}
   else if(a==='wsprod')wsToProd(+k);
   else if(a==='buytable'){const c=TABLE_COST[S.tables];if(S.money>=c)buy('table');else toast(`Новый стол стоит ${fmt(c)} 💰`)}
@@ -1456,7 +1480,8 @@ const PROD={
 const FABRICS=['#a9aeb6','#e2c49a','#8ec5e8','#f29bb2','#9fd69a','#c3a6ef'];
 // Цепочка: заявка в листе ожидания → «Принять» → заказ → в карточке заказа покупаем комплектующие по очереди
 // (они едут на склад) → «В производство» → каждая лежанка занимает стол → готово → «Отдать курьеру» → оплата.
-const WS_BOARD=5, WS_QMAX=4, WS_QTTL=70, DELIV_T=5, COURIER_T=6;
+const wsBoard=()=>S.tables+2, wsQmax=()=>5; // заказов — по столу на каждый + 2 в запас
+const WS_QTTL=70, DELIV_T=5, COURIER_T=6;
 const BUY_ORDER=['fabric','fill','thread']; // порядок комплектующих в карточке заказа
 const TABLE_COST=[0,0,250,600,1200,2200,3500,5000];
 const TABLE_NAMES=['','Ручной стол','Швейная машинка','Оверлок'], TABLE_UP=[0,0,400,1200], TABLE_SPEED=0.8;
@@ -1469,7 +1494,7 @@ const WSTAFF={
 };
 function freshWs(){
   return {kind:'workshop',wsv:3,reviews:[5,5,4],tables:2,tableLvl:[],sew:[],jobs:[],stock:{},vars:{'fabric:grey':true,'thread:white':true,'fill:synt':true},
-    models:{pillow:true},mlvl:{},staff:{phone:false,master:false,supply:false,courier:false},ads:0,orders:[],queue:[],sup:[],
+    models:{pillow:true},mlvl:{},staff:{phone:false,master:false,supply:false,courier:false},ads:0,orders:[],queue:[],sup:[],fold:{},
     manager:false,prestiged:false,pets:[],seq:1,t:0,call:null,nextCall:3,served:0,declined:0,missed:0,earned:0,tips:{}};
 }
 function fixWs(H){ // здесь нельзя трогать MAT/PROD — fixWs вызывается раньше, чем они объявлены
@@ -1553,7 +1578,7 @@ function wsAccept(id,auto){
   const q=S.queue.find(x=>x.id===id);if(!q)return;
   const lk=lockedOf(q);
   if(lk.length){if(!auto)toast(`🔒 Пока нет: ${lk.join(', ')}. Откройте в магазине`);return}
-  if(S.orders.length>=WS_BOARD){if(!auto)toast(`📋 Заказов уже ${WS_BOARD} — сначала выполните текущие`);return}
+  if(S.orders.length>=wsBoard()){if(!auto)toast(`📋 Заказов уже ${wsBoard()} — сначала выполните текущие или поставьте ещё стол`);return}
   S.queue=S.queue.filter(x=>x!==q);
   const o=Object.assign(q,{state:'buy',got:{},buys:{},price:ordPrice(q),made:0,table:null});delete o.exp;
   S.orders.push(o);
@@ -1618,9 +1643,9 @@ function wsTick(dt){
   S.t+=dt;
   // заявки приходят в лист ожидания
   S.nextCall-=dt;
-  if(S.nextCall<=0){S.nextCall=callGap();if(S.queue.length<WS_QMAX){S.queue.push(wsNewReq());toastOnce('ws_q','📋 Новая заявка! Нажмите «Принять» в листе ожидания')}}
+  if(S.nextCall<=0){S.nextCall=callGap();if(S.queue.length<wsQmax()){S.queue.push(wsNewReq());toastOnce('ws_q','📋 Новая заявка! Нажмите «Принять» в листе ожидания')}}
   for(const q of [...S.queue])if(S.t>=q.exp){S.queue=S.queue.filter(x=>x!==q);S.missed++;toast(`📋 ${q.name}: заявку отменили — долго ждали`)}
-  if(S.staff.phone)for(const q of [...S.queue])if(!lockedOf(q).length&&S.orders.length<WS_BOARD)wsAccept(q.id,true);
+  if(S.staff.phone)for(const q of [...S.queue])if(!lockedOf(q).length&&S.orders.length<wsBoard())wsAccept(q.id,true);
   for(const d of [...S.sup]){d.left-=dt;if(d.left<=0){S.stock[d.mk]=stk(d.mk)+d.q;S.sup=S.sup.filter(x=>x!==d);dirty=true;toast(`📦 На склад: ${mName(d.mk)} ×${d.q}`)}}
   for(const o of [...S.orders]){
     if(o.state==='buy'){const n=takeFromStock(o);if(n.length)toast(`📦 Со склада для «${PROD[o.prod].name.toLowerCase()}»: ${n.join(', ')}`)}
@@ -1713,32 +1738,50 @@ const matsHTML=(o,live)=>needOf(o).map(([mk,q])=>{const m=mk.split(':')[0];
 function wsStructKey(){
   return ['ws',G.active,G.hotels.length,G.stars,S.manager,S.prestiged,S.tables,Object.entries(S.stock).join(','),Object.keys(S.vars).length,
     (S.tableLvl||[]).join(''),(S.sew||[]).join(''),Object.values(S.staff).join(''),Object.keys(S.models).length,S.money>=TABLE_COST[S.tables],
-    S.queue.map(q=>q.id+(lockedOf(q).length?'l':'')).join(','),S.orders.length>=WS_BOARD,
+    S.queue.map(q=>q.id+(lockedOf(q).length?'l':'')).join(','),S.orders.length>=wsBoard(),JSON.stringify(S.fold||{}),S.orders.map(o=>ordNeed(o)?1:0).join(''),
+    S.orders.map(o=>o.state==='buy'&&toBuy(o).length&&S.money>=toBuy(o).reduce((a,[,mk,q])=>a+buyCost(mk,q),0)?1:0).join(''),
     S.orders.map(o=>[o.id,o.state,Object.keys(o.got).join(''),Object.keys(o.buys).join(''),o.made,o.table].join(':')).join('|'),S.sup.length,
     [...Array(S.tables)].map((_,t)=>{const j=jobAt(t);return j?[j.oid,j.si,j.act?(j.act.help?'h':'a'):''].join(':'):'-'}).join('|')].join('#');
 }
 function wsQueueHTML(){
-  const full=S.orders.length>=WS_BOARD;
-  // всегда WS_QMAX строк одинаковой высоты — новая заявка не сдвигает страницу
+  const full=S.orders.length>=wsBoard();
+  // окно фиксированной высоты на 3 строки, остальные — скроллом; новая заявка не сдвигает страницу
   const empty=i=>i===0&&!S.queue.length?`<div class="qi"><span class="av">📭</span><div><b>Пока заявок нет</b><small>${S.staff.phone?'☎️ Менеджер принимает заявки сам':'Скоро кто-нибудь закажет лежанку…'}</small></div></div>`
     :`<div class="qi slot"><span>свободное место</span></div>`;
-  const pad=[...Array(Math.max(0,WS_QMAX-S.queue.length))].map((_,i)=>empty(i+S.queue.length)).join('');
-  return `<div class="qlist wsql">${S.queue.map(q=>{const P=PROD[q.prod],lk=lockedOf(q);
+  const pad=[...Array(Math.max(0,3-S.queue.length))].map((_,i)=>empty(i+S.queue.length)).join('');
+  return `<div class="qlist wsql wq">${S.queue.map(q=>{const P=PROD[q.prod],lk=lockedOf(q);
     return `<div class="qi"><span class="av">${fullSvg(q)}</span><div><b>${P.name} ×${q.qty}</b><div class="mats">${matsHTML(q,false)}</div>
       <small>${lk.length?`🔒 нет: ${lk.join(', ')}`:`${fmt(ordPrice(q)*q.qty)} 💰 · для ${PET[q.type].whose} ${q.name}`} · ⏳ <span data-x="qexp:${q.id}"></span></small></div>
       <button data-act="wsacc" data-k="${q.id}" ${lk.length||full?'disabled':''}>${lk.length?'🔒':'Принять'}</button></div>`}).join('')}${pad}</div>`;
 }
 function ordLbl(o){
-  if(o.state==='buy'){const n=toBuy(o).length;if(!n&&inTransit(o))return `🚚 везут: ${Object.keys(o.buys).map(m=>MAT[m].name.toLowerCase()).join(', ')}`;return n?`🛒 купить: ${n} из ${buyList(o).length}`:S.staff.master?'📋 мастер отправит в цех':'✅ всё есть — в цех!'}
-  if(o.state==='prod')return o.table==null?`⏳ ждёт стол · ${o.made}/${o.qty}`:`🪡 стол ${o.table+1} · готово ${o.made}/${o.qty}`;
-  if(o.state==='ready')return S.staff.courier?'🚚 зовём курьера':'📦 отдать курьеру';
+  if(o.state==='buy'){const l=toBuy(o);if(l.length)return `🛒 купить: ${l.map(([m])=>MAT[m].name.toLowerCase()).join(', ')}`;if(inTransit(o))return '🚚 везут комплектующие';return S.staff.master?'📋 мастер отправит в цех':'✅ всё есть — можно в цех'}
+  if(o.state==='prod')return o.table==null?`⏳ ждёт свободный стол · ${o.made}/${o.qty}`:`🪡 стол ${o.table+1} · готово ${o.made}/${o.qty}`;
+  if(o.state==='ready')return S.staff.courier?'🚚 диспетчер вызывает курьера':'📦 готово — отдайте курьеру';
   return '🚚 курьер в пути';
 }
-function ordCardHTML(o){
-  const act=o.state==='ready'&&!S.staff.courier||o.state==='buy'&&allGot(o)&&!S.staff.master;
-  return `<div class="guest ord ${act?'ready':'wait'}" id="ord-${o.id}" data-act="wsorder" data-k="${o.id}"><div class="av">${fullSvg(o)}${o.qty>1?`<span class="qty">×${o.qty}</span>`:''}</div><div><b>${PROD[o.prod].name}</b>
-    ${o.state==='buy'?`<div class="mats">${matsHTML(o,true)}</div>`:''}<small>${ordLbl(o)}</small><div class="bar"><i data-w="${o.state==='ship'?'ship':'prog'}:${o.id}"></i></div></div></div>`;
+// заказ ждёт действия игрока
+const ordNeed=o=>o.state==='buy'&&(toBuy(o).length>0||allGot(o)&&!S.staff.master)||o.state==='ready'&&!S.staff.courier;
+function ordBtn(o){
+  if(o.state==='buy'){const l=toBuy(o);
+    if(l.length){const c=l.reduce((a,[,mk,q])=>a+buyCost(mk,q),0);return `<button data-act="wsbuyall" data-k="${o.id}" ${S.money<c?'disabled':''}>🛒 ${fmt(c)}</button>`}
+    if(allGot(o)&&!S.staff.master)return `<button class="go" data-act="wsprod" data-k="${o.id}">🪡 В цех</button>`}
+  if(o.state==='ready'&&!S.staff.courier)return `<button class="go" data-act="wshand" data-k="${o.id}">🚚 Отдать</button>`;
+  return '';
 }
+function ordRowHTML(o){
+  return `<div class="qi orow ${ordNeed(o)?'need':''}" id="ord-${o.id}" data-act="wsorder" data-k="${o.id}"><span class="av">${fullSvg(o)}${o.qty>1?`<i class="qty">×${o.qty}</i>`:''}</span>
+    <div><b>${PROD[o.prod].name} ×${o.qty}</b><small>${ordLbl(o)}</small><div class="bar"><i data-w="${o.state==='ship'?'ship':'prog'}:${o.id}"></i></div></div>${ordBtn(o)}</div>`;
+}
+function ordersHTML(){
+  if(!S.orders.length)return `<div class="qlist wsql olist"><div class="qi"><span class="av">📭</span><div><b>Заказов нет</b><small>Примите заявку из листа ожидания</small></div></div></div>`;
+  const l=[...S.orders].sort((a,b)=>ordNeed(b)-ordNeed(a));
+  return `<div class="qlist wsql olist">${l.map(ordRowHTML).join('')}</div>`;
+}
+// раскрывающийся раздел: заголовок со сводкой всегда виден
+function foldH(k,title,sum){if(k!=='q')return `<h3><span>${title}</span><span class="sum">${sum}</span></h3>`;const open=!(S.fold&&S.fold[k]);
+  return `<h3 class="fold ${open?'open':''}" data-act="wsfold" data-k="${k}"><span>${title}</span><span class="sum">${sum}<i class="car">${open?'▾':'▸'}</i></span></h3>`}
+const foldOpen=k=>k!=='q'||!(S.fold&&S.fold[k]);
 function stockHTML(){
   const ks=ALLV().filter(k=>stk(k)>0),tr=[...S.orders.flatMap(o=>Object.values(o.buys).map(b=>[o,b])),...S.sup.map((d,i)=>[null,d,i])];
   return `<div class="card stock" data-act="stock"><div class="srows"><div class="srow">${ks.length?ks.map(k=>`<span class="chip" title="${mName(k)}">${vIcon(k)}<b>${stk(k)}</b></span>`).join('')
@@ -1779,13 +1822,15 @@ function wsRender(){
       <div class="pill"><span data-x="rating"></span> ⭐<small>рейтинг</small></div>
       <div class="pill">${busyTables()}/${S.tables} 🪡<small>столов</small></div>
     </div></div>
-    <h3><span>📋 Лист ожидания</span><span>${S.queue.length}/${WS_QMAX}</span></h3>${wsQueueHTML()}
-    <h3><span>Заказы</span><span>${S.orders.length}/${WS_BOARD}</span></h3>
-    <div class="lobby">${S.orders.length?S.orders.map(ordCardHTML).join(''):`<div class="empty-note">Примите заявку из листа ожидания — она появится здесь.</div>`}</div>
-    <h3><span>Склад</span></h3>${stockHTML()}
-    <h3><span>Цех</span><span>${busyTables()}/${S.tables} занято</span></h3>
-    <div class="rooms">${[...Array(S.tables)].map((_,i)=>tableHTML(i)).join('')}
-      ${S.tables<MAX_ROOMS?`<div class="rcard add" data-act="buytable"><b>＋</b>Новый стол · ${fmt(TABLE_COST[S.tables])} 💰</div>`:''}</div>${waitHTML()}`);
+    ${foldH('q','📋 Лист ожидания',`${S.queue.length}/${wsQmax()}${(()=>{const n=S.queue.filter(q=>!lockedOf(q).length).length;return n&&S.orders.length<wsBoard()?` · <b class="hot">${n} можно принять</b>`:''})()}`)}
+    ${foldOpen('q')?wsQueueHTML():''}
+    ${foldH('o','📦 Заказы',`${S.orders.length}/${wsBoard()}${(()=>{const n=S.orders.filter(ordNeed).length;return n?` · <b class="hot">⚠️ ${n} ждут вас</b>`:''})()}`)}
+    ${foldOpen('o')?ordersHTML():''}
+    ${foldH('s','🗃️ Склад',`${(()=>{const t=S.sup.length+S.orders.reduce((a,o)=>a+inTransit(o),0);return t?`🚚 ${t} в пути`:ALLV().filter(k=>stk(k)>0).length?'есть запас':'пусто'})()}`)}
+    ${foldOpen('s')?stockHTML():''}
+    ${foldH('c','🏭 Цех',`${busyTables()}/${S.tables} заняты${prodWait().length?` · ⏳ ${prodWait().length} ждут стол`:''}`)}
+    ${foldOpen('c')?`<div class="rooms">${[...Array(S.tables)].map((_,i)=>tableHTML(i)).join('')}
+      ${S.tables<MAX_ROOMS?`<div class="rcard add" data-act="buytable"><b>＋</b>Новый стол · ${fmt(TABLE_COST[S.tables])} 💰</div>`:''}</div>`:''}`);
   update();
 }
 function wsUpdate(){
@@ -1921,8 +1966,8 @@ const SCENES=[
   {hero:photoImg('dog1'),props:[['🔍',6,60],['🎾',76,62]],cap:'Знакомимся с гостями'},
   {hero:photoImg('cat3')+photoImg('dog3'),two:true,props:[['🛁',6,12],['🍖',78,14]],cap:'Кормим, моем, стрижём'},
   {hero:photoImg('dog2'),props:[['🛎️',8,12],['🧑',76,58]],cap:'Нанимаем помощников'},
-  {hero:PET.rabbit.svg,props:[['🥕',8,58],['⭐',76,10]],cap:'Открываем новые отели'},
-  {hero:PET.hamster.svg+PET.parrot.svg,two:true,props:[['🎡',6,12],['💬',78,12]],cap:'Хомяки, кролики, попугаи…'},
+  {hero:prodSvg('round','#9cc7e6',3,false,'#ffffff'),props:[['✂️',8,14],['🧵',76,58]],cap:'Открываем мастерскую'},
+  {hero:prodSvg('pillow','#f2a7c0',3,true,'#ffffff'),props:[['📦',6,60],['🚚',76,12]],cap:'Шьём лежанки на заказ'},
 ];
 function showIntro(){
   const el=$('intro');
