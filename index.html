@@ -314,11 +314,21 @@ img.pv.photo{border-radius:50%;box-shadow:0 0 0 .05em #fff,0 .04em .1em #0004;ob
 #toast.show{opacity:1}
 /* ---- Мастерская лежанок ---- */
 .wsql{border-radius:12px;margin-top:0}
+.wsql .qi{height:60px;box-sizing:border-box;overflow:hidden}.wsql .qi>div{min-width:0}
+.wsql .qi b,.wsql .qi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wsql .mats{flex-wrap:nowrap;overflow:hidden}
+.wsql .qi.slot{justify-content:center;color:var(--line);font-size:11px;font-weight:700}
+.wsql .qi.slot span{border:1.5px dashed var(--line);border-radius:10px;width:100%;height:44px;display:flex;align-items:center;justify-content:center}
 .wsql .qi .av{width:44px;height:33px;font-size:26px;text-align:center}.wsql .qi .av svg.prod{width:44px;height:33px}
 .wsql .qi b{font-size:13px}.wsql .mats{justify-content:flex-start;margin:1px 0}
 .guest.ord .av{position:relative}.guest.ord .av .qty{position:absolute;right:-4px;bottom:-4px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;border-radius:8px;padding:0 5px;line-height:16px}
 .wwait .qi{opacity:.85}.pdots{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}.pdots i{width:9px;height:9px;border-radius:50%;background:var(--track)}.pdots i.ok{background:var(--accent2)}.pdots i.now{background:var(--accent);animation:pulse 1s infinite}
 .tcard .bonus{font-size:10px;font-weight:800;color:#d9762b;margin-top:3px}.wwait .wt{font-size:11px;font-weight:800;color:var(--muted);background:var(--track);border-radius:8px;padding:4px 8px;white-space:nowrap}
+.stock .sbuy{margin-left:auto;font-size:11px;font-weight:800;color:#fff;background:var(--accent);border-radius:9px;padding:4px 9px;white-space:nowrap}
+.srowb{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.srowb:first-of-type{border-top:0}
+.srowb .nm{display:flex;align-items:center;gap:7px;flex:1;min-width:0}.srowb .nm .pv{width:28px;height:28px;flex:none}.srowb .nm .pe{font-size:24px}
+.srowb .nm b{display:block;font-size:13px}.srowb .nm small{font-size:10px;color:var(--muted)}
+.srowb .pk{display:flex;gap:4px}.srowb .pk button{border:0;border-radius:10px;background:var(--accent2);color:#fff;font-weight:800;font-size:12px;padding:5px 7px;min-width:52px;line-height:1.15}
+.srowb .pk button small{display:block;font-size:9px;font-weight:700;opacity:.9}.srowb .pk button:disabled{opacity:.4}
 .stock .none{font-size:11px;color:var(--muted)}
 .buy3 button{font-size:13px;padding:10px 4px 8px}.buy3 .pv{width:34px;height:34px}.buy3 .pe{font-size:30px;line-height:34px}
 .buy3 small{font-size:11px}.buy3 small.pr{color:var(--ink);font-weight:800;margin-top:2px}
@@ -561,7 +571,7 @@ function limoSvg(){ // белый лимузин с золотом — маши�
 }
 
 // ---------- Данные ----------
-const VERSION='3.0';
+const VERSION='3.1';
 const SAVE_KEY='pethotel_v4'; // 2.1 — несколько отелей; сохранение 2.0 (pethotel_v3) переносится и не удаляется
 const OLD_KEY='pethotel_v3';
 const PET={
@@ -1231,7 +1241,7 @@ function petInfoSheet(id){
 }
 function renderSheet(){
   if(!sheet)return;
-  const h=sheet.type==='ask'?askSheet():sheet.type==='away'?awaySheet():sheet.type==='call'?callSheet():sheet.type==='meet'?meetSheet(sheet.k):sheet.type==='order'?wsOrderSheet(sheet.k):sheet.type==='shop'?shopSheet():sheet.type==='petinfo'?petInfoSheet(sheet.k):'';
+  const h=sheet.type==='ask'?askSheet():sheet.type==='away'?awaySheet():sheet.type==='call'?callSheet():sheet.type==='meet'?meetSheet(sheet.k):sheet.type==='order'?wsOrderSheet(sheet.k):sheet.type==='stock'?wsStockSheet():sheet.type==='shop'?shopSheet():sheet.type==='petinfo'?petInfoSheet(sheet.k):'';
   if(!h){closeSheet();return}
   const box=$('sheetIn'),st=box.scrollTop; // прокрутка окна не должна сбрасываться при обновлении
   morph(box,h);if(box.scrollTop!==st)box.scrollTop=st;
@@ -1291,10 +1301,12 @@ document.addEventListener('pointerdown',e=>{
   else if(a==='wsorder')wsStart(+k);
   else if(a==='wsstep'){const [id,i]=k.split(':');wsStep(+id,+i)}
   else if(a==='wshand')wsHand(+k);
-  else if(a==='stock')toast('📦 Комплектующие покупаются из карточки заказа')
+  else if(a==='stock')openSheet({type:'stock'})
+  else if(a==='wssup'){const i=k.lastIndexOf(':');wsSupply(k.slice(0,i),+k.slice(i+1));renderSheet()}
   else if(a==='wsacc')wsAccept(+k);
   else if(a==='wsbuy'){const [id,m]=k.split(':');wsBuyMat(+id,m);renderSheet()}
   else if(a==='wsbuyall'){wsBuyAll(+k);renderSheet()}
+  else if(a==='wstake'){const o=wsOrder(+k);if(o)takeFromStock(o);renderSheet()}
   else if(a==='wsprod')wsToProd(+k);
   else if(a==='buytable'){const c=TABLE_COST[S.tables];if(S.money>=c)buy('table');else toast(`Новый стол стоит ${fmt(c)} 💰`)}
   else if(a==='tutok'){tutNext()}
@@ -1457,7 +1469,7 @@ const WSTAFF={
 };
 function freshWs(){
   return {kind:'workshop',wsv:3,reviews:[5,5,4],tables:2,tableLvl:[],sew:[],jobs:[],stock:{},vars:{'fabric:grey':true,'thread:white':true,'fill:synt':true},
-    models:{pillow:true},mlvl:{},staff:{phone:false,master:false,supply:false,courier:false},ads:0,orders:[],queue:[],
+    models:{pillow:true},mlvl:{},staff:{phone:false,master:false,supply:false,courier:false},ads:0,orders:[],queue:[],sup:[],
     manager:false,prestiged:false,pets:[],seq:1,t:0,call:null,nextCall:3,served:0,declined:0,missed:0,earned:0,tips:{}};
 }
 function fixWs(H){ // здесь нельзя трогать MAT/PROD — fixWs вызывается раньше, чем они объявлены
@@ -1494,6 +1506,26 @@ const allGot=o=>buyList(o).every(([m])=>o.got[m]);
 const buyCost=(mk,q)=>VAR(mk).cost*q;
 const toBuy=o=>buyList(o).filter(([m])=>!o.got[m]&&!o.buys[m]); // ещё не куплено и не едет
 const inTransit=o=>Object.keys(o.buys||{}).length;
+// сколько этой комплектующей уже обещано заказам (куплено/взято под них, но ещё не ушло на стол)
+function reserved(mk){let r=0;const [m,x]=mk.split(':');
+  for(const o of S.orders){if(o.v[m]!==x||!o.got[m]||!PROD[o.prod].mat[m])continue;
+    const per=PROD[o.prod].mat[m];
+    if(o.state==='buy')r+=per*o.qty;else if(o.state==='prod')r+=per*(o.qty-o.made-(o.table!=null?1:0))}
+  return r}
+const freeStk=mk=>Math.max(0,stk(mk)-reserved(mk));
+const SUP_PACKS=[5,10,25],SUP_DISC={5:0,10:0.1,25:0.2}; // закупка партиями на склад — чем больше, тем дешевле
+const supCost=(mk,q)=>Math.round(VAR(mk).cost*q*(1-SUP_DISC[q]));
+function wsSupply(mk,q){
+  if(!hasV(mk)||!SUP_DISC.hasOwnProperty(q))return;
+  const c=supCost(mk,q);
+  if(S.money<c){toast(`Не хватает монет: нужно ${fmt(c)} 💰`);return}
+  S.money-=c;S.sup.push({mk,q,left:DELIV_T,total:DELIV_T});dirty=true;
+  toast(`🚚 Заказали на склад: ${mName(mk)} ×${q}`);
+}
+// недостающее для заказа берём со склада, если там есть свободное
+function takeFromStock(o){let n=[];
+  for(const [m,mk,q] of buyList(o))if(!o.got[m]&&!o.buys[m]&&freeStk(mk)>=q){o.got[m]=true;n.push(mName(mk));dirty=true}
+  return n}
 const lockedOf=o=>[...(S.models[o.prod]?[]:[`выкройка «${PROD[o.prod].name.toLowerCase()}»`]),...needOf(o).filter(([m])=>!hasV(m)).map(([m])=>mName(m))];
 const ordBonus=o=>needOf(o).reduce((a,[m])=>a+VAR(m).b,0);
 const ordPrice=o=>Math.round(mPrice(o.prod)*(1+ordBonus(o))); // за одну штуку
@@ -1589,7 +1621,9 @@ function wsTick(dt){
   if(S.nextCall<=0){S.nextCall=callGap();if(S.queue.length<WS_QMAX){S.queue.push(wsNewReq());toastOnce('ws_q','📋 Новая заявка! Нажмите «Принять» в листе ожидания')}}
   for(const q of [...S.queue])if(S.t>=q.exp){S.queue=S.queue.filter(x=>x!==q);S.missed++;toast(`📋 ${q.name}: заявку отменили — долго ждали`)}
   if(S.staff.phone)for(const q of [...S.queue])if(!lockedOf(q).length&&S.orders.length<WS_BOARD)wsAccept(q.id,true);
+  for(const d of [...S.sup]){d.left-=dt;if(d.left<=0){S.stock[d.mk]=stk(d.mk)+d.q;S.sup=S.sup.filter(x=>x!==d);dirty=true;toast(`📦 На склад: ${mName(d.mk)} ×${d.q}`)}}
   for(const o of [...S.orders]){
+    if(o.state==='buy'){const n=takeFromStock(o);if(n.length)toast(`📦 Со склада для «${PROD[o.prod].name.toLowerCase()}»: ${n.join(', ')}`)}
     let arr=[];
     for(const m in o.buys){const b=o.buys[m];b.left-=dt;if(b.left<=0){S.stock[b.mk]=stk(b.mk)+b.q;o.got[m]=true;delete o.buys[m];arr.push(b);dirty=true}}
     if(arr.length){toast(`🚚 На склад: ${arr.map(b=>mName(b.mk)+' ×'+b.q).join(', ')}`);if(o.state==='buy'&&allGot(o)&&!S.staff.master)toastOnce('ws_prod','✅ Всё куплено — откройте заказ и отправьте в производство')}
@@ -1680,16 +1714,19 @@ function wsStructKey(){
   return ['ws',G.active,G.hotels.length,G.stars,S.manager,S.prestiged,S.tables,Object.entries(S.stock).join(','),Object.keys(S.vars).length,
     (S.tableLvl||[]).join(''),(S.sew||[]).join(''),Object.values(S.staff).join(''),Object.keys(S.models).length,S.money>=TABLE_COST[S.tables],
     S.queue.map(q=>q.id+(lockedOf(q).length?'l':'')).join(','),S.orders.length>=WS_BOARD,
-    S.orders.map(o=>[o.id,o.state,Object.keys(o.got).join(''),Object.keys(o.buys).join(''),o.made,o.table].join(':')).join('|'),
+    S.orders.map(o=>[o.id,o.state,Object.keys(o.got).join(''),Object.keys(o.buys).join(''),o.made,o.table].join(':')).join('|'),S.sup.length,
     [...Array(S.tables)].map((_,t)=>{const j=jobAt(t);return j?[j.oid,j.si,j.act?(j.act.help?'h':'a'):''].join(':'):'-'}).join('|')].join('#');
 }
 function wsQueueHTML(){
   const full=S.orders.length>=WS_BOARD;
-  if(!S.queue.length)return `<div class="qlist wsql"><div class="qi"><span class="av">📭</span><div><b>Пока заявок нет</b><small>${S.staff.phone?'☎️ Менеджер принимает заявки сам':'Скоро кто-нибудь закажет лежанку…'}</small></div></div></div>`;
+  // всегда WS_QMAX строк одинаковой высоты — новая заявка не сдвигает страницу
+  const empty=i=>i===0&&!S.queue.length?`<div class="qi"><span class="av">📭</span><div><b>Пока заявок нет</b><small>${S.staff.phone?'☎️ Менеджер принимает заявки сам':'Скоро кто-нибудь закажет лежанку…'}</small></div></div>`
+    :`<div class="qi slot"><span>свободное место</span></div>`;
+  const pad=[...Array(Math.max(0,WS_QMAX-S.queue.length))].map((_,i)=>empty(i+S.queue.length)).join('');
   return `<div class="qlist wsql">${S.queue.map(q=>{const P=PROD[q.prod],lk=lockedOf(q);
     return `<div class="qi"><span class="av">${fullSvg(q)}</span><div><b>${P.name} ×${q.qty}</b><div class="mats">${matsHTML(q,false)}</div>
       <small>${lk.length?`🔒 нет: ${lk.join(', ')}`:`${fmt(ordPrice(q)*q.qty)} 💰 · для ${PET[q.type].whose} ${q.name}`} · ⏳ <span data-x="qexp:${q.id}"></span></small></div>
-      <button data-act="wsacc" data-k="${q.id}" ${lk.length||full?'disabled':''}>${lk.length?'🔒':'Принять'}</button></div>`}).join('')}</div>`;
+      <button data-act="wsacc" data-k="${q.id}" ${lk.length||full?'disabled':''}>${lk.length?'🔒':'Принять'}</button></div>`}).join('')}${pad}</div>`;
 }
 function ordLbl(o){
   if(o.state==='buy'){const n=toBuy(o).length;if(!n&&inTransit(o))return `🚚 везут: ${Object.keys(o.buys).map(m=>MAT[m].name.toLowerCase()).join(', ')}`;return n?`🛒 купить: ${n} из ${buyList(o).length}`:S.staff.master?'📋 мастер отправит в цех':'✅ всё есть — в цех!'}
@@ -1703,10 +1740,10 @@ function ordCardHTML(o){
     ${o.state==='buy'?`<div class="mats">${matsHTML(o,true)}</div>`:''}<small>${ordLbl(o)}</small><div class="bar"><i data-w="${o.state==='ship'?'ship':'prog'}:${o.id}"></i></div></div></div>`;
 }
 function stockHTML(){
-  const ks=ALLV().filter(k=>stk(k)>0),tr=S.orders.flatMap(o=>Object.values(o.buys).map(b=>[o,b]));
+  const ks=ALLV().filter(k=>stk(k)>0),tr=[...S.orders.flatMap(o=>Object.values(o.buys).map(b=>[o,b])),...S.sup.map((d,i)=>[null,d,i])];
   return `<div class="card stock" data-act="stock"><div class="srows"><div class="srow">${ks.length?ks.map(k=>`<span class="chip" title="${mName(k)}">${vIcon(k)}<b>${stk(k)}</b></span>`).join('')
-      :'<span class="none">Пусто. Комплектующие покупаются из карточки заказа</span>'}</div></div></div>
-    <div class="trucks">${tr.length?tr.map(([o,b])=>`<div class="truck"><span class="tr">🚚</span>${vIcon(b.mk)}<span>${mName(b.mk)} ×${b.q}</span><div class="bar"><i data-w="buy:${o.id}:${b.m}"></i></div></div>`).join(''):`<div class="none">🚚 Доставок нет</div>`}</div>`;
+      :'<span class="none">Пусто</span>'}<span class="sbuy">🛒 Закупить</span></div></div></div>
+    <div class="trucks">${tr.length?tr.map(([o,b,i])=>`<div class="truck"><span class="tr">🚚</span>${vIcon(b.mk)}<span>${mName(b.mk)} ×${b.q}</span><div class="bar"><i data-w="${o?`buy:${o.id}:${b.m}`:`sup:${i}`}"></i></div></div>`).join(''):`<div class="none">🚚 Доставок нет</div>`}</div>`;
 }
 // лежанки, которым не хватило свободного стола
 function waitHTML(){
@@ -1755,6 +1792,7 @@ function wsUpdate(){
   for(const el of document.querySelectorAll('#app [data-w],#sheet [data-w]')){
     const [k,id,m]=el.dataset.w.split(':');let w=0;
     if(k==='step'){const j=jobAt(+id);w=j&&j.act?(1-j.act.left/j.act.total)*100:0}
+    else if(k==='sup'){const d=S.sup[+id];w=d?(1-d.left/d.total)*100:100}
     else{const o=wsOrder(+id);if(!o)continue;
       if(k==='prog'){ // общий прогресс заказа
         if(o.state==='buy'){const bl=buyList(o);w=bl.reduce((a,[m])=>a+(o.got[m]?1:o.buys[m]?1-o.buys[m].left/o.buys[m].total:0),0)/bl.length*100}
@@ -1775,6 +1813,14 @@ function wsUpdate(){
 }
 // ---------- Мастерская: окна ----------
 function wsCallSheet(){return ''}
+function wsStockSheet(){
+  const tr=S.sup.length;
+  return `<div class="sh-title">📦 Склад</div><div class="sh-sub">Баланс: ${fmt(S.money)} 💰 · закупайте заранее — новые заказы сами возьмут комплектующие со склада${tr?` · 🚚 в пути: ${tr}`:''}</div>
+    ${Object.entries(MAT).map(([m,M])=>`<div class="scard"><div class="sh">${M.head}</div>${vKeys(m).filter(hasV).map(k=>{const r=reserved(k);
+      return `<div class="srowb"><div class="nm">${vIcon(k)}<div><b>${VAR(k).n}</b><small>на складе ${stk(k)}${r?` · ${Math.min(r,stk(k))} под заказы`:''}</small></div></div>
+        <div class="pk">${SUP_PACKS.map(q=>{const c=supCost(k,q);return `<button data-act="wssup" data-k="${k}:${q}" ${S.money<c?'disabled':''}>×${q}<small>${fmt(c)} 💰${SUP_DISC[q]?` −${SUP_DISC[q]*100}%`:''}</small></button>`}).join('')}</div></div>`}).join('')}
+      ${vKeys(m).some(k=>!hasV(k))?`<small class="lock" style="display:block;margin-top:4px">🔒 Ещё ${vKeys(m).filter(k=>!hasV(k)).length} — открываются в магазине, вкладка «🏭 Цех»</small>`:''}</div>`).join('')}`;
+}
 function wsOrderSheet(id){
   const o=wsOrder(id);if(!o)return '';
   const P=PROD[o.prod],bl=buyList(o);
@@ -1790,6 +1836,7 @@ function wsOrderSheet(id){
     <div class="recipe"><div>Этапы на каждую штуку: ${P.steps.map(k=>STEP[k].icon+' '+STEP[k].name.toLowerCase()).join(' → ')}</div>${o.qty>1?`<div>Весь заказ шьётся на одном столе по одной штуке, каждая следующая — быстрее</div>`:''}</div>
     <div class="sh-h">Комплектующие на ${o.qty} шт.</div>
     <div class="acts3 buy3">${bl.map(([m,mk,q])=>{const doing=!!o.buys[m],got=o.got[m],c=buyCost(mk,q);
+      if(!got&&!doing&&o.state==='buy'&&freeStk(mk)>=q)return `<button data-act="wstake" data-k="${o.id}">${vIcon(mk)}<small>${mName(mk)} ×${q}</small><small class="pr">📦 со склада</small></button>`;
       return `<button class="${doing?'doing':got?'did':''}" data-act="wsbuy" data-k="${o.id}:${m}" ${o.state!=='buy'&&!got?'disabled':''}>${vIcon(mk)}<small>${mName(mk)} ×${q}</small><small class="pr">${got?'✅ на складе':doing?'🚚 везут…':fmt(c)+' 💰'}</small>${doing?`<i class="prog" data-w="buy:${o.id}:${m}"></i>`:''}</button>`}).join('')}</div>
     ${o.state==='buy'&&toBuy(o).length>1?(()=>{const c=toBuy(o).reduce((a,[,mk,q])=>a+buyCost(mk,q),0);return `<button class="bigbtn" data-act="wsbuyall" data-k="${o.id}" ${S.money<c?'disabled':''}>🛒 Купить всё сразу · ${fmt(c)} 💰</button>`})():''}
     ${o.state==='buy'?`<div class="sh-sub" style="text-align:center;margin:2px 0 10px">Доставка ~${DELIV_T} с, все покупки едут одновременно</div>`:''}
@@ -1860,7 +1907,7 @@ function loop(now){
   const key=structKey();
   if(dirty||key!==lastKey){lastKey=key;dirty=false;render()}else update();
   tutTick();
-  sheetAcc+=dt;if(sheetAcc>0.5&&sheet&&(sheet.type==='shop'||sheet.type==='petinfo'||sheet.type==='order')){sheetAcc=0;renderSheet()}
+  sheetAcc+=dt;if(sheetAcc>0.5&&sheet&&(sheet.type==='shop'||sheet.type==='petinfo'||sheet.type==='order'||sheet.type==='stock')){sheetAcc=0;renderSheet()}
   saveAcc+=dt;if(saveAcc>=3){saveAcc=0;save()}
   requestAnimationFrame(loop);
 }
